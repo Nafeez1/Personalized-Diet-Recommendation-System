@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personalized Diet Recommendation System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍽️ Personalized Diet Recommendation System</h1>
+            <p class="subtitle">AI-Powered Nutrition Guidance </p>
+        </header>
+
+        <main>
+            <div class="form-container">
+                <h2>Enter Your Information</h2>
+                <form id="dietForm">
+                    <div class="form-group">
+                        <label for="age">Age (years):</label>
+                        <input type="number" id="age" name="age" min="1" max="120" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="height">Height (cm):</label>
+                        <input type="number" id="height" name="height" min="50" max="250" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="weight">Weight (kg):</label>
+                        <input type="number" id="weight" name="weight" min="10" max="300" step="0.1" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="goal">Goal:</label>
+                        <select id="goal" name="goal" required>
+                            <option value="">Select your goal</option>
+                            <option value="weight_loss">Weight Loss</option>
+                            <option value="weight_gain">Weight Gain</option>
+                            <option value="maintain">Maintain Weight</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="submit-btn">Get Diet Recommendation</button>
+                </form>
+            </div>
+
+            <div id="result" class="result-container" style="display: none;">
+                <h2>Your Personalized Recommendation</h2>
+                <div class="bmi-info">
+                    <div class="bmi-value">
+                        <span class="label">BMI:</span>
+                        <span id="bmiValue" class="value"></span>
+                    </div>
+                    <div class="bmi-category">
+                        <span class="label">Category:</span>
+                        <span id="bmiCategory" class="value"></span>
+                    </div>
+                </div>
+                <div class="recommendation">
+                    <h3>Diet Recommendations:</h3>
+                    <div id="recommendationText" class="recommendation-text"></div>
+                </div>
+                <button onclick="resetForm()" class="reset-btn">New Recommendation</button>
+            </div>
+
+            <div id="error" class="error-container" style="display: none;">
+                <p id="errorMessage"></p>
+            </div>
+        </main>
+
+        <footer>
+            <p>© 2026 Personalized Diet Recommendation System | AI-Powered Nutrition Guidance</p>
+        </footer>
+    </div>
+
+    <script>
+        document.getElementById('dietForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Hide previous results/errors
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            
+            // Show loading state
+            const submitBtn = document.querySelector('.submit-btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Processing...';
+            submitBtn.disabled = true;
+            
+            // Get form data
+            const formData = new FormData(this);
+            
+            try {
+                const response = await fetch('/recommend', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // Display results
+                    document.getElementById('bmiValue').textContent = data.bmi;
+                    document.getElementById('bmiCategory').textContent = data.bmi_category;
+                    
+                    // Format recommendation text (preserve line breaks)
+                    const recommendationText = data.recommendation.replace(/\n/g, '<br>');
+                    document.getElementById('recommendationText').innerHTML = recommendationText;
+                    
+                    // Show result container
+                    document.getElementById('result').style.display = 'block';
+                    
+                    // Scroll to result
+                    document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    // Show error
+                    document.getElementById('errorMessage').textContent = data.error || 'An error occurred';
+                    document.getElementById('error').style.display = 'block';
+                }
+            } catch (error) {
+                document.getElementById('errorMessage').textContent = 'Network error. Please try again.';
+                document.getElementById('error').style.display = 'block';
+            } finally {
+                // Reset button
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+        
+        function resetForm() {
+            document.getElementById('dietForm').reset();
+            document.getElementById('result').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
